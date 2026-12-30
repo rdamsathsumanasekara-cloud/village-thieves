@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Village Thieves</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#87ceeb}
+#hud{position:absolute;top:12px;left:12px;color:white;
+background:#0009;padding:14px;border-radius:12px;z-index:5}
+#hud h2{margin:0 0 8px;color:#ffdf70}
+#hud p{margin:5px 0;font-size:14px}
+button{border:0;border-radius:9px;padding:11px 15px;
+background:#176b43;color:white;font-weight:bold;cursor:pointer}
+#night{position:absolute;right:12px;top:12px;z-index:5}
+#message{position:absolute;top:18%;width:100%;text-align:center;
+color:white;font-size:20px;text-shadow:2px 2px 5px black}
+#controls{position:absolute;bottom:20px;left:20px;z-index:5;
+display:grid;grid-template-columns:55px 55px 55px;gap:5px}
+#controls button{height:50px;background:#0009;font-size:20px}
+#controls button:nth-child(1){grid-column:2}
+#controls button:nth-child(2){grid-column:1;grid-row:2}
+#controls button:nth-child(3){grid-column:2;grid-row:2}
+#controls button:nth-child(4){grid-column:3;grid-row:2}
+#start{position:absolute;inset:0;background:#10251ddd;z-index:10;
+display:flex;align-items:center;justify-content:center;color:white;text-align:center}
+#start h1{font-size:42px;color:#ffda6b}
+#start p{line-height:1.7}
+#start button{font-size:18px;padding:15px 35px}
+</style>
+</head>
+<body>
+
+<div id="hud">
+<h2>VILLAGE THIEVES</h2>
+<p>Role: Village Guardian</p>
+<p>Mission: Catch the thief!</p>
+<p>Score: <span id="score">0</span></p>
+<p>Time: <span id="clock">DAY</span></p>
+</div>
+
+<button id="night">DAY / NIGHT</button>
+<div id="message">Protect Your Village!</div>
+
+<div id="controls">
+<button data-key="w">▲</button>
+<button data-key="a">◀</button>
+<button data-key="s">▼</button>
+<button data-key="d">▶</button>
+</div>
+
+<div id="start">
+<div>
+<h1>VILLAGE THIEVES</h1>
+<p>Welcome to the Sri Lankan Village!<br>
+You are the Village Guardian.<br>
+Find and catch the thief!</p>
+<button id="play">START GAME</button>
+</div>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb,45,110);
+
+const camera = new THREE.PerspectiveCamera(
+70,innerWidth/innerHeight,0.1,300);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x526b37,2));
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(30,50,20);
+sun.castShadow=true;
+scene.add(sun);
+
+function material(color){
+return new THREE.MeshStandardMaterial({color});
+}
+
+function cube(x,y,z,w,h,d,color){
+const obj=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),material(color));
+obj.position.set(x,y,z);
+obj.castShadow=true;
+obj.receiveShadow=true;
+scene.add(obj);
+return obj;
+}
+
+function sphere(x,y,z,r,color){
+const obj=new THREE.Mesh(
+new THREE.SphereGeometry(r,12,10),material(color));
+obj.position.set(x,y,z);
+obj.castShadow=true;
+scene.add(obj);
+return obj;
+}
+
+// Village ground
+cube(0,-0.5,0,150,1,150,0x6eaa45);
+
+// Road
+cube(0,0.02,0,12,0.08,150,0xb9a17c);
+
+// Road markings
+for(let z=-65;z<70;z+=12){
+cube(0,0.08,z,0.3,0.03,5,0xf5e7ba);
+}
+
+// Grass patches
+for(let i=0;i<100;i++){
+let x=(Math.random()-.5)*130;
+let z=(Math.random()-.5)*130;
+if(Math.abs(x)>8){
+sphere(x,0.1,z,0.15,0x3c8c32);
+}
+}
+
+// Houses
+function house(x,z,color){
+cube(x,2,z,8,4,7,color);
+
+// roof
+const roof=new THREE.Mesh(
+new THREE.ConeGeometry(6.5,3.5,4),
+material(0x98472c));
+roof.position.set(x,5.5,z);
+roof.rotation.y=Math.PI/4;
+roof.castShadow=true;
+scene.add(roof);
+
+// Door
+cube(x,1,z-3.56,1.5,2,0.12,0x56351f);
+
+// Windows
+cube(x-2,2.5,z-3.6,1.2,1,0.1,0x83c7df);
+cube(x+2,2.5,z-3.6,1.2,1,0.1,0x83c7df);
+}
+
+house(-17,-17,0xe7c88a);
+house(19,-25,0xe1b778);
+house(-23,15,0xd9bd91);
+house(23,20,0xe4c18b);
+house(-35,-42,0xd5b477);
+house(37,42,0xe5c28e);
+
+// Trees
+function tree(x,z){
+const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.35,.5,3,8),
+material(0x754322));
+trunk.position.set(x,1.5,z);
+scene.add(trunk);
+
+const leaves=sphere(x,4,z,2.4,0x267b35);
+leaves.scale.set(1,1.2,1);
+}
+for(let i=0;i<45;i++){
+let x=(Math.random()-.5)*120;
+let z=(Math.random()-.5)*120;
+if(Math.abs(x)>10) tree(x,z);
+}
+
+// Coconut trees
+function coconut(x,z){
+const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.18,.35,7,8),
+material(0x79502d));
+trunk.position.set(x,3.5,z);
+trunk.rotation.z=-.12;
+scene.add(trunk);
+for(let i=0;i<7;i++){
+const leaf=new THREE.Mesh(
+new THREE.BoxGeometry(.35,.12,4),
+material(0x25833c));
+leaf.position.set(x,7,z);
+leaf.rotation.y=i*Math.PI/3.5;
+leaf.rotation.x=-.25;
+scene.add(leaf);
+}
+}
+for(let i=0;i<10;i++){
+coconut(-35+i*8,35);
+}
+
+// Player character
+const player=new THREE.Group();
+scene.add(player);
+
+const body=new THREE.Mesh(
+new THREE.CylinderGeometry(.48,.6,1.3,10),
+material(0x245b9a));
+body.position.y=1.4;
+player.add(body);
+
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.42,16,12),
+material(0xc68b62));
+head.position.y=2.35;
+player.add(head);
+
+const hair=new THREE.Mesh(
+new THREE.SphereGeometry(.43,12,8),
+material(0x202020));
+hair.position.y=2.58;
+hair.scale.y=.5;
+player.add(hair);
+
+for(let x of [-.25,.25]){
+const leg=new THREE.Mesh(
+new THREE.BoxGeometry(.25,.8,.3),
+material(0x333333));
+leg.position.set(x,.4,0);
+player.add(leg);
+}
+
+player.position.set(0,0,15);
+
+// Villagers
+const villagers=[];
+function villager(x,z,shirt){
+const v=new THREE.Group();
+const b=new THREE.Mesh(
+new THREE.CylinderGeometry(.4,.5,1.2,10),
+material(shirt));
+b.position.y=1.3;
+v.add(b);
+const h=new THREE.Mesh(
+new THREE.SphereGeometry(.4,12,10),
+material(0xb98059));
+h.position.y=2.2;
+v.add(h);
+v.position.set(x,0,z);
+scene.add(v);
+villagers.push({obj:v,origin:new THREE.Vector3(x,0,z),phase:Math.random()*6});
+}
+villager(-18,-5,0xe8e0ce);
+villager(15,5,0x3a8748);
+villager(-10,27,0xc83d36);
+villager(25,-35,0xe5b83c);
+
+// Thief
+const thief=new THREE.Group();
+const thiefBody=new THREE.Mesh(
+new THREE.CylinderGeometry(.45,.55,1.3,10),
+material(0x262626));
+thiefBody.position.y=1.4;
+thief.add(thiefBody);
+const thiefHead=new THREE.Mesh(
+new THREE.SphereGeometry(.4,12,10),
+material(0x9b684a));
+thiefHead.position.y=2.3;
+thief.add(thiefHead);
+const mask=new THREE.Mesh(
+new THREE.BoxGeometry(.7,.25,.12),
+material(0x171717));
+mask.position.set(0,2.3,-.34);
+thief.add(mask);
+thief.position.set(35,0,-15);
+scene.add(thief);
+
+let thiefCaught=false;
+let score=0;
+let isNight=false;
+let started=false;
+
+const keys={};
+window.addEventListener('keydown',e=>{
+keys[e.key.toLowerCase()]=true;
+});
+window.addEventListener('keyup',e=>{
+keys[e.key.toLowerCase()]=false;
+});
+
+// Mobile controls
+document.querySelectorAll('[data-key]').forEach(btn=>{
+const key=btn.dataset.key;
+btn.addEventListener('pointerdown',e=>{
+e.preventDefault();keys[key]=true;
+});
+btn.addEventListener('pointerup',()=>keys[key]=false);
+btn.addEventListener('pointerleave',()=>keys[key]=false);
+btn.addEventListener('pointercancel',()=>keys[key]=false);
+});
+
+// Day / Night
+document.getElementById('night').onclick=()=>{
+isNight=!isNight;
+scene.background=new THREE.Color(isNight?0x101c3c:0x87ceeb);
+scene.fog.color.copy(scene.background);
+sun.intensity=isNight?.25:2;
+scene.children.forEach(obj=>{
+if(obj.isHemisphereLight)obj.intensity=isNight?.35:2;
+});
+document.getElementById('clock').textContent=
+isNight?'NIGHT':'DAY';
+};
+
+// Start
+document.getElementById('play').onclick=()=>{
+started=true;
+document.getElementById('start').style.display='none';
+};
+
+// Movement and camera
+const clock=new THREE.Clock();
+
+function animate(){
+requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.05);
+
+if(started){
+let dx=0,dz=0;
+if(keys.w||keys.arrowup)dz-=1;
+if(keys.s||keys.arrowdown)dz+=1;
+if(keys.a||keys.arrowleft)dx-=1;
+if(keys.d||keys.arrowright)dx+=1;
+
+const len=Math.hypot(dx,dz);
+if(len>0){
+dx/=len;dz/=len;
+player.position.x+=dx*9*dt;
+player.position.z+=dz*9*dt;
+player.rotation.y=Math.atan2(-dx,-dz);
+}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-65,65);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-65,65);
+
+// Villagers walking
+villagers.forEach(v=>{
+v.phase+=dt;
+v.obj.position.x=v.origin.x+Math.sin(v.phase*.5)*2;
+});
+
+// Thief moves
+if(!thiefCaught){
+const dir=new THREE.Vector3(
+player.position.x-thief.position.x,0,
+player.position.z-thief.position.z);
+const distance=dir.length();
+if(distance>0.01){
+dir.normalize();
+thief.position.addScaledVector(dir,2.5*dt);
+thief.rotation.y=Math.atan2(-dir.x,-dir.z);
+}
+if(distance<2.2){
+thiefCaught=true;
+score+=100;
+document.getElementById('score').textContent=score;
+document.getElementById('message').textContent=
+'YOU CAUGHT THE THIEF! VILLAGE SAVED!';
+thief.visible=false;
+setTimeout(()=>{
+thief.position.set(
+(Math.random()-.5)*80,0,
+(Math.random()-.5)*80);
+thief.visible=true;
+thiefCaught=false;
+document.getElementById('message').textContent=
+'Another thief appeared!';
+},3500);
+}
+}
+
+// Camera follow
+const target=new THREE.Vector3(
+player.position.x,
+player.position.y+5,
+player.position.z+9);
+camera.position.lerp(target,1-Math.pow(.001,dt));
+camera.lookAt(
+player.position.x,
+player.position.y+1.5,
+player.position.z);
+}
+
+renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
